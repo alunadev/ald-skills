@@ -339,6 +339,12 @@ This repository serves as the central hub for reusable agentic skills. These ski
 - **Purpose**: Installs or updates a "merge without the owner" gate in a project: a `CLAUDE.md` rule (one approved plan step, no excluded paths, green on the current head from a trusted CI workflow, independent review with no blockers, log entry in the same PR, merge tied to the reviewed commit), a repo-scoped `Bash(gh pr merge *)` permission the owner writes, a read-only `pr-gate-reviewer` subagent on Sonnet, scripts that wait for green checks and verify the production deploy, and a minimal SHA-pinned CI workflow when the repo has none. Every installed file carries a version marker; `/automerge-gate update` brings older installs forward. Hands over as a PR the owner merges by hand. Slash command: `/automerge-gate`. User-invoked only.
 - **Triggers**: letting agents merge routine plan steps on their own, "merge without me", automerge rules for a project, adding a reviewer subagent before merge.
 
+### 53. App Icon
+
+- **Path**: `skills/app-icon/`
+- **Purpose**: Designs and ships a product's mark as favicon, iPhone home-screen icon and PWA manifest icons — option sheets derived from `ART-DIRECTION.md`/`DESIGN.md` shown at every real size, Adrián picks, named variants, then one token-bound SVG rendered to PNG at build time (Next.js `ImageResponse` by default) with app/maskable/favicon variants, manifest, `themeColor`, `appleWebApp`, the proxy exception for protected apps, and a test that keeps the icon's colors equal to the tokens. Slash command: `/app-icon`.
+- **Triggers**: a project needs its icon or favicon, replacing the default or a placeholder icon, PWA manifest icons, apple-touch-icon.
+
 ---
 
 ## 🔄 Workflow Integration
@@ -356,7 +362,7 @@ STRATEGIZE → SPECIFY → DESIGN → BUILD → REVIEW → HARDEN → DOCUMENT �
 1. **Reframe** → `feature-to-outcome` *(translate stakeholder features into validated outcomes)*
 2. **Strategize** → `product-strategy` *(define bets, North Star, OKRs)*
 3. **Specify** → `prd-writer` + `product-analytics` *(write the PRD + define success metrics)*
-4. **Design** → `art-direction` *(new product with no identity yet)* → `design-md` + `brainstorming`
+4. **Design** → `art-direction` *(new product with no identity yet)* → `design-md` + `brainstorming` → `app-icon` *(favicon and PWA icon, once tokens exist)*
 5. **Build** → `taste-skill` (new UI from the brief) or `taste-redesign` (upgrading existing UI) — or `design-lab`/`prototype` first if the direction itself is still open — + `animation`/`emil-design-eng` for motion + the `vercel` plugin's `react-best-practices` *(React/Next.js)*
 6. **Review** → the built-in `code-review` skill or `pr-review-toolkit` agents
 7. **Harden** → `error-handling-patterns`
