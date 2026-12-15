@@ -59,6 +59,26 @@ Brand rules that apply to the icon as much as to the UI:
 
 ## Process
 
+### Drawing the candidates: Quiver first
+
+Adrián's first choice for drawing candidates is Quiver (Arrow, text-and-image to SVG), because
+its results have been very good. It's the default, not a requirement: drawing by hand in SVG is
+fine when the mark is simple geometry or Adrián prefers it.
+
+- Call it through the Vercel AI Gateway as a chat model (`generateText` with
+  `quiverai/arrow-2.5`, or the newest Arrow), asking for "only the SVG markup" and extracting
+  `<svg>…</svg>`. It accepts images, so pass Adrián's photos or references with the prompt.
+- One fixed style block (the identity's line, ground and accent, from the tokens) plus one
+  short, concrete subject per call. Several separate calls give more varied candidates than
+  one long prompt.
+- Expect to normalize the output: it ignores stroke width, leaves wide margins and sometimes
+  returns a broken element (a `<rect>` without size). Peñascales' `tools/iconos/ajustar.py`
+  fits, re-strokes and flags broken SVGs.
+- The key is `AI_GATEWAY_API_KEY`, loaded by the script from an env file and never printed.
+- Check the model's price on the Gateway before running. If it isn't free, **ask before
+  spending** and state the estimated cost (Arrow 2 was about 0.07 $ per icon).
+- Recolor the chosen SVG to token values before it goes on a sheet.
+
 ### 1. First option sheet: three directions
 
 Build one static HTML sheet with **three conceptually different directions**, not three
@@ -86,10 +106,9 @@ Expect two to four sheets. In practice the winning direction came from Adrián's
 the first sheet ("none of these, but the objects one with a reference I'll send you"), not
 from the first sheet itself. Treat his references and photos as the brief for the next sheet.
 
-When the subject is figurative and hard to draw by hand (a specific building from photos), a
-generative SVG tool can produce candidates. It costs money per call: **ask before spending**,
-state the estimated cost, and expect to normalize the output (margins, stroke widths, broken
-elements). Adrián still picks from what comes back.
+When he sends a reference, feed it to Quiver with the next round's prompts (Peñascales: two
+photos of the house front gave 11 candidates in 5 calls). Adrián still picks from what comes
+back.
 
 ### 3. Variants of the chosen direction
 
@@ -168,6 +187,18 @@ Done means all of this was seen, not assumed:
 Record in the session log the sheets shown, what Adrián chose at each round, and any §6
 exception. `ART-DIRECTION.md` is a product-decision document: a PR that edits it is reviewed
 and merged by Adrián.
+
+## Last step: the Notion icon
+
+Every project has a row in Adrián's Notion database **All my projects**. Once the icon is
+chosen, set it as that page's icon, so the database shows each project's real mark:
+
+- Use the `app` variant as a square PNG (512 px), not the favicon.
+- With the Notion connector: find the project's page, upload the PNG and set it as the page
+  icon. If the connector can't set an uploaded image as the icon, hand Adrián the PNG path
+  and ask him to set it (page icon → Upload).
+- Replacing an emoji or an older custom icon on that page is expected; say which one it
+  replaced in the session log.
 
 ## What went wrong before
 

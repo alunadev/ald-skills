@@ -8,7 +8,8 @@ What it does:
 2. Reads ART-DIRECTION.md, DESIGN.md and the token file (stops and proposes
    `art-direction` / `design-md` first if there is no identity yet)
 3. Builds a first option sheet with three different directions, each shown at
-   512, on the iPhone, in the Android circle and as a 32/16 favicon
+   512, on the iPhone, in the Android circle and as a 32/16 favicon. Candidates
+   are drawn with Quiver (Arrow) through the AI Gateway by default
 4. Iterates sheets until Adrián picks a direction, then a sheet of named
    variants; Adrián picks one
 5. Writes the final mark as one token-bound SVG with app, maskable and favicon
@@ -17,6 +18,7 @@ What it does:
    appleWebApp, and the proxy exception for protected apps
 7. Verifies: token test, build, every icon 200 without a session, and each PNG
    looked at
+8. Sets the icon as the project's page icon in Notion (All my projects)
 
 When to use:
 - A project with an identity but no icon, or still on the default favicon
