@@ -58,7 +58,9 @@ export function appIconSvg(variant: AppIconVariant): string {
     `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">`,
     `<rect width="512" height="512" fill="${paper}"/>`, // full bleed: the OS rounds the corners
     `<g transform="translate(256 256) scale(${scale}) translate(-256 -256)">`,
-    // …the mark, drawn centered on (256, 256), stroke widths multiplied by `stroke`…
+    // Replace these two paths with the mark: centered on (256, 256), widths multiplied by `stroke`.
+    `<path d="M256 96V416" fill="none" stroke="${ink}" stroke-width="${10 * stroke}"/>`,
+    `<path d="M136 256H376" fill="none" stroke="${accent}" stroke-width="${12 * stroke}"/>`,
     `</g>`,
     `</svg>`,
   ].join("");
@@ -131,12 +133,18 @@ import { renderAppIcon } from "@/lib/app-icon/render";
 
 // Not an icon*.tsx, so it isn't emitted as <link rel="icon">. Reads nothing from the request,
 // so it is generated at build time.
-export const dynamic = "force-static";
+export const dynamic = "force-static"; // delete this line if next.config has cacheComponents
 
 export function GET() {
   return renderAppIcon(512, "maskable");
 }
 ```
+
+Check `next.config` for `cacheComponents` before keeping the `dynamic` line:
+
+- **`cacheComponents: true`:** delete it. The build rejects that export, and the route is
+  prerendered anyway because it reads nothing at request time.
+- **Without it:** keep it. `GET` handlers are dynamic by default since Next.js 15.
 
 Delete `src/app/favicon.ico` if `create-next-app` left one: it wins in some browsers and shows
 the Next.js logo.
@@ -247,7 +255,8 @@ describe("app icon", () => {
   });
 
   it("thickens the stroke in the favicon", () => {
-    // assert on the concrete stroke widths the drawing uses
+    expect(appIconSvg("app")).toContain('stroke-width="10"');
+    expect(appIconSvg("favicon")).toContain('stroke-width="24"');
   });
 
   it("draws the maskable mark smaller than the app mark", () => {
@@ -262,32 +271,46 @@ with no mapping table.
 
 ## 8. Variant: the mark comes from SVG files
 
-When the mark was drawn elsewhere (a generator, Figma, an illustrator), keep the files in
-`src/lib/app-icon/` and read them at build time. Scale by a factor instead of transforming
-paths:
+When the mark was drawn elsewhere (Quiver, Figma, an illustrator), keep two files in
+`src/lib/app-icon/` and scale them instead of transforming paths:
+
+- `mark.svg`: the full drawing, for `app` and `maskable`.
+- `glyph.svg`: a simpler filled version for the favicon, because a detailed illustration does not
+  read at 16–32 px. Crop its `viewBox` to a square around the shape, so it fills the tab.
+
+`drawing.ts` keeps only `ICON_COLORS` and `AppIconVariant`. This `render.tsx` replaces the one in
+§2 with the same signature, so the routes in §3 don't change:
 
 ```tsx
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { ICON_COLORS, type AppIconVariant } from "./drawing";
 
-const BACKGROUND = ICON_COLORS.paper; // or the drawing's own background, tested like §7
+// Share of the square each file takes. Measure the art inside its own box and adjust: the whole
+// mark has to fit the 80 % safe circle in `maskable`.
+const ART: Record<AppIconVariant, { file: string; scale: number }> = {
+  app: { file: "mark.svg", scale: 0.9 },
+  maskable: { file: "mark.svg", scale: 0.77 },
+  favicon: { file: "glyph.svg", scale: 0.96 },
+};
 
-async function svg(name: string) {
-  const data = await readFile(join(process.cwd(), "src/lib/app-icon", name));
+// Synchronous on purpose: with cacheComponents, an async file read makes the route dynamic.
+function svgDataUri(file: string) {
+  const data = readFileSync(join(process.cwd(), "src/lib/app-icon", file));
   return `data:image/svg+xml;base64,${data.toString("base64")}`;
 }
 
-// The art spans x 22–490 of its 512 box. 0.9 leaves ~9 % per side; maskable needs ~0.77.
-export async function renderAppIcon(side: number, scale = 0.9) {
-  const src = await svg("mark.svg");
-  const drawn = side * scale;
+/** Square PNG of the icon, generated at build time by the icon routes. */
+export function renderAppIcon(side: number, variant: AppIconVariant = "app") {
+  const { file, scale } = ART[variant];
+  const drawn = Math.round(side * scale);
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center",
-        justifyContent: "center", background: BACKGROUND }}>
+        justifyContent: "center", background: ICON_COLORS.paper }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt="" width={drawn} height={drawn} />
+        <img src={svgDataUri(file)} alt="" width={drawn} height={drawn} />
       </div>
     ),
     { width: side, height: side },
@@ -295,8 +318,26 @@ export async function renderAppIcon(side: number, scale = 0.9) {
 }
 ```
 
-A detailed illustration does not read at 16–32 px. Ship a second, simpler glyph file for the
-favicon and enlarge it until it nearly fills the square.
+If `mark.svg` paints its own background, it has to be the same token as the square behind it, or
+the edge shows.
+
+The test keeps the first case of §7 and replaces the others with one that reads the files:
+
+```ts
+it("uses only token colors in the SVG files", () => {
+  const allowed = ["none", ...Object.values(ICON_COLORS)];
+  for (const file of ["mark.svg", "glyph.svg"]) {
+    const svg = readFileSync(join(process.cwd(), "src/lib/app-icon", file), "utf8");
+    const colors = [...svg.matchAll(/(?:fill|stroke|stop-color)\s*[=:]\s*["']?([^"';}]+)/g)];
+    expect(colors.length, file).toBeGreaterThan(0);
+    for (const [, color] of colors) expect(allowed, file).toContain(color.trim().toLowerCase());
+  }
+});
+```
+
+It also rejects `currentColor`, which turns black inside an `<img>`. Generated SVGs often use it,
+or a near-miss of the ink: replace both with the token value. A shape with no `fill` at all also
+paints black, and the test can't see it, so look at the PNG.
 
 ## 9. Variant: a third-party brand mark
 
