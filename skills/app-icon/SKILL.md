@@ -1,13 +1,10 @@
 ---
 name: app-icon
 description: >
-  Designs and ships a product's mark as favicon, iPhone home-screen icon and PWA manifest
-  icons: option sheets derived from ART-DIRECTION.md and DESIGN.md, Adrián picks, variants,
-  final drawing, then build-time PNGs from one token-bound SVG (Next.js ImageResponse by
-  default), manifest, theme color and the proxy exception for protected apps. Use when a
-  project needs its icon or favicon for the first time, or is replacing a placeholder one.
-  Not for in-app UI icons (use the project's icon set) or for setting the visual identity
-  itself (use `art-direction`, then `design-md`).
+  Designs and ships a product's logo mark as favicon, iPhone home-screen icon and PWA icons:
+  option sheets, Adrián picks, then PNGs generated at build time. Use when a project needs its
+  first icon or is replacing a placeholder. Not for in-app UI icons or for setting the visual
+  identity (`art-direction`, `design-md`).
 ---
 
 # App icon
@@ -15,7 +12,8 @@ description: >
 One drawing, three jobs: the browser tab at 16–32 px, the home screen at 180–512 px with the
 corners rounded by iOS, and the Android launcher cropping it to a circle. The method below
 shipped in three projects; each step exists because skipping it cost a round trip in one of
-them.
+them. What happened in each, round by round, with tools and costs:
+[references/past-runs.md](references/past-runs.md). Read it before planning the rounds.
 
 **The skill proposes, Adrián decides.** Every option sheet ends with his choice, never with
 yours. Write your preference as a *recommendation* next to the options.
@@ -72,14 +70,20 @@ fine when the mark is simple geometry or Adrián prefers it.
   short, concrete subject per call. Several separate calls give more varied candidates than
   one long prompt.
 - Expect to normalize the output: it ignores stroke width, leaves wide margins and sometimes
-  returns a broken element (a `<rect>` without size). Peñascales' `tools/iconos/ajustar.py`
-  fits, re-strokes and flags broken SVGs.
+  returns a broken element (a `<rect>` without size). One reply can also hold several `<svg>`
+  blocks: split them into one file each.
 - The key is `AI_GATEWAY_API_KEY`, loaded by the script from an env file and never printed.
 - Check the model's price on the Gateway before running. If it isn't free, **ask before
-  spending** and state the estimated cost (Arrow 2 was about 0.07 $ per icon).
-- Recolor the chosen SVG to token values before it goes on a sheet.
+  spending** and state the estimated cost (Arrow 2 was about $0.07 for a simple icon from text,
+  about $0.20 per glyph with a photo attached, and over $1 per illustration).
+- Recolor every SVG to token values before it goes on a sheet, `currentColor` included. An
+  illustration that needs extra tones gets them added as tokens first, or an exception Adrián
+  approves in writing.
 
 ### 1. First option sheet: three directions
+
+Ask first whether Adrián already has an image in mind, or a photo or reference to share. In two
+of the three runs the winner came from one he sent later.
 
 Build one static HTML sheet with **three conceptually different directions**, not three
 colorways of one idea. Good spreads that worked:
@@ -98,7 +102,10 @@ breaks a §6 rule (a needle when "sewing objects as logo" is banned), show it an
 the conflict on the sheet**, and let Adrián decide. If he grants an exception, write it into
 §6 scoped to the icon only, with the date and that he decided it.
 
-Send the sheet to Adrián (file or artifact), with one line per option and your recommendation.
+Show the sheet before asking anything about it: serve its folder with `python3 -m http.server`,
+open it in the built-in browser, check it with a screenshot and give him the address. For a quick
+single round, `show_widget` draws the options inside the chat. Then ask with `AskUserQuestion`:
+one line per option, your recommendation first and marked as such.
 
 ### 2. Rounds until a direction sticks
 
@@ -106,9 +113,9 @@ Expect two to four sheets. In practice the winning direction came from Adrián's
 the first sheet ("none of these, but the objects one with a reference I'll send you"), not
 from the first sheet itself. Treat his references and photos as the brief for the next sheet.
 
-When he sends a reference, feed it to Quiver with the next round's prompts (Peñascales: two
-photos of the house front gave 11 candidates in 5 calls). Adrián still picks from what comes
-back.
+When he sends a reference, feed it to Quiver with the next round's prompts (in one run, five
+calls with a photo gave 11 candidates). Adrián still picks from what comes back. If he writes
+while a sheet is in progress, his message replaces that round.
 
 ### 3. Variants of the chosen direction
 
@@ -150,9 +157,10 @@ Files:
 | `src/app/icon-maskable/route.tsx` | 512 | maskable; a route, not `icon*.tsx`, so it isn't a `<link rel="icon">` |
 | `src/app/manifest.ts` | — | name, short name, description in the app's language; `display: "standalone"`; colors from `ICON_COLORS`; icons 192, 512, maskable |
 | `src/app/layout.tsx` | — | `metadata.appleWebApp` (`capable`, `title`, `statusBarStyle`) and `viewport.themeColor` (both schemes if the app has a dark theme) |
-| `src/proxy.ts` | — | only if access is protected: anchored exclusions for `icon*`, `apple-icon`, `manifest.webmanifest` |
+| `src/proxy.ts` | — | only if access is protected (browsers fetch the manifest without cookies): anchored exclusions for `icon*`, `apple-icon`, `manifest.webmanifest` |
 
-Delete the framework's default `favicon.ico`. Code templates for every file:
+Delete the framework's default `favicon.ico`, and search for other places that show the old icon
+(a login screen, an email header). Code templates for every file:
 [references/nextjs-implementation.md](references/nextjs-implementation.md).
 
 **Other stacks:** keep the same contract — one SVG source bound to tokens, PNGs generated at
@@ -162,7 +170,8 @@ all of them.
 
 **The token test.** `ICON_COLORS` is a copy of token values, because a PNG cannot read CSS.
 A test reads the token file and fails if any value drifted, and fails if any color in any
-variant's SVG is not in `ICON_COLORS`. Name the keys exactly like the CSS custom properties.
+variant's SVG, drawn in code or kept as a file, is not in `ICON_COLORS`. Name the keys exactly
+like the CSS custom properties.
 
 ## Verification
 
@@ -190,34 +199,13 @@ and merged by Adrián.
 
 ## Last step: the Notion icon
 
-Every project has a row in Adrián's Notion database **All my projects**. Once the icon is
-chosen, set it as that page's icon, so the database shows each project's real mark:
+Every project has a page in Adrián's projects database in Notion. Once the icon is chosen,
+offer to set it as that page's icon, so the database shows each project's real mark. **Ask before
+changing it**, naming the page and the icon it would replace, and wait for his yes: choosing the
+icon doesn't approve the Notion edit.
 
 - Use the `app` variant as a square PNG (512 px), not the favicon.
 - With the Notion connector: find the project's page, upload the PNG and set it as the page
   icon. If the connector can't set an uploaded image as the icon, hand Adrián the PNG path
   and ask him to set it (page icon → Upload).
-- Replacing an emoji or an older custom icon on that page is expected; say which one it
-  replaced in the session log.
-
-## What went wrong before
-
-- **Protected app, icons behind the login.** The browser fetches the manifest without
-  cookies, so the manifest and every icon 302'd to the login page and the login page had no
-  favicon. Fix: proxy exclusions. Then the first exclusions were prefixes (`icon`) that also
-  let `/iconX` through; anchor each one.
-- **A detailed illustration as favicon.** It turns into a smudge at 16–32 px. The fix was a
-  separate filled glyph enlarged to fill the square; for a line drawing, a heavier stroke
-  (×2.4) did it.
-- **One image for `any` and `maskable`.** A mark sized for the square can lose its edges in
-  Android's circle. It fit once by luck; generate a separate maskable variant and check it
-  under a circle mask instead.
-- **Showing only the 512 version.** Options that look good large and fail in the tab waste a
-  round. Every sheet shows 32 and 16 from the first one.
-- **Starting from abstract ideas when the owner had a concrete image in mind.** Twice the
-  winner came from a photo or reference Adrián brought after the first sheet. Ask early
-  whether he already has a picture of it in his head.
-- **Colors retyped in the manifest or the layout.** They drift from the tokens. Import
-  `ICON_COLORS` everywhere a color is needed outside CSS.
-- **Expecting the new icon on the phone right away.** iOS keeps the old one until the
-  shortcut is removed and re-added.
+- Say in the session log which icon it replaced, or that he preferred to leave it.
