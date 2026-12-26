@@ -53,6 +53,9 @@ to change later, you come back here rather than patching forward.
 
 ### 1 — Art direction
 
+If the user finds their taste easier to see than to describe, start with `find-references` and
+`extract-taste`: the pieces they keep give `art-direction` something concrete to work from.
+
 `art-direction` produces `ART-DIRECTION.md`: central idea, visual attributes, cultural
 references from outside the sector, photographic direction, three typographic and chromatic
 concepts, and the permanent anti-cliché list.

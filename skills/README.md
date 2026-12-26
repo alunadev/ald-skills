@@ -259,7 +259,7 @@ This repository serves as the central hub for reusable agentic skills. These ski
 ### 40. Design Lab
 
 - **Path**: `skills/design-lab/`
-- **Purpose**: Full design exploration workflow — interview, infer the project's real visual language, generate 5 distinct variants of a component or page, collect real feedback on the rendered route, synthesize, and produce an implementation plan + Design Memory. For exploring a direction that's still open, before writing production code. Auto-triggers, and available as `/design-lab`. Deliberately heavier than `prototype` — that one handles a single component whose direction is already clear.
+- **Purpose**: Full design exploration workflow — interview, take the style from `DESIGN.md`, the project's real UI or the user's taste page, generate 5 distinct variants of a component or page, show them at real size on a pan-and-zoom canvas, collect real feedback on the rendered route, synthesize, and produce an implementation plan + Design Memory. For exploring a direction that's still open, before writing production code. Auto-triggers, and available as `/design-lab`. Deliberately heavier than `prototype` — that one handles a single component whose direction is already clear.
 - **Triggers**: explicit invocation only — "run design-lab", "explore design options for X", "redesign this component/page" when you want the full interview + feedback + plan.
 
 ### 41. Prototype
@@ -345,6 +345,30 @@ This repository serves as the central hub for reusable agentic skills. These ski
 - **Purpose**: Designs and ships a product's mark as favicon, iPhone home-screen icon and PWA manifest icons — option sheets derived from `ART-DIRECTION.md`/`DESIGN.md` shown at every real size, Adrián picks, named variants, then one token-bound SVG rendered to PNG at build time (Next.js `ImageResponse` by default) with app/maskable/favicon variants, manifest, `themeColor`, `appleWebApp`, the proxy exception for protected apps, and a test that keeps the icon's colors equal to the tokens. Slash command: `/app-icon`.
 - **Triggers**: a project needs its icon or favicon, replacing the default or a placeholder icon, PWA manifest icons, apple-touch-icon.
 
+### 54. Find References
+
+- **Path**: `skills/find-references/`
+- **Purpose**: Takes one thing the user cares about (image, site, object, song, quote, idea), names what makes it special, and finds that same trait in other fields — a board of 15-20 images on a canvas, each linked to its source with what it shares. First step of the taste chain. Starts from the user's synced are.na copy when there is one, read-only. Port of ibelick's skill (MIT), scripts untouched; needs Node 18+ and Chrome.
+- **Triggers**: references, inspiration, moodboard, "more like this"; before `extract-taste` or `design-lab` when there is nothing visual to start from. For how competing apps solve a screen, use `market-references`.
+
+### 55. Extract Taste
+
+- **Path**: `skills/extract-taste/`
+- **Purpose**: Turns a website, image, video or app into a live canvas of its taste in real code — palette, fonts, type scale, signature moment, elements with their states, motion, and one new piece in that style. The user then marks which pieces they keep, and those become the taste page (`taste/TASTE.md`, format in `references/taste-page.md`). Port of ibelick's skill (MIT), scripts untouched.
+- **Triggers**: extracting or studying a style, showing a taste instead of describing it, building "in the style of" something, working with a canvas already in `taste/`.
+
+### 56. Refine Taste
+
+- **Path**: `skills/refine-taste/`
+- **Purpose**: Iterates a taste canvas one version at a time from comments left on the canvas itself, keeping every version and a `decisions.md`. Needs `extract-taste`. Port of ibelick's skill (MIT), scripts untouched.
+- **Triggers**: refine, improve, iterate on or remix a canvas in `taste/`.
+
+### 57. Learn Taste
+
+- **Path**: `skills/learn-taste/`
+- **Purpose**: Turns design corrections and choices into rules with their why, proposes where each one goes (taste page, `DESIGN.md`, project skill, lint check) and writes only what the user approves. Last step of the taste chain; `design-lab` runs it at the end of a round. Port of Emil Kowalski's skill (MIT).
+- **Triggers**: the end of a design round with corrections, learning from feedback, remembering a design preference, pruning design rules.
+
 ---
 
 ## 🔄 Workflow Integration
@@ -362,8 +386,8 @@ STRATEGIZE → SPECIFY → DESIGN → BUILD → REVIEW → HARDEN → DOCUMENT �
 1. **Reframe** → `feature-to-outcome` *(translate stakeholder features into validated outcomes)*
 2. **Strategize** → `product-strategy` *(define bets, North Star, OKRs)*
 3. **Specify** → `prd-writer` + `product-analytics` *(write the PRD + define success metrics)*
-4. **Design** → `art-direction` *(new product with no identity yet)* → `design-md` + `brainstorming` → `app-icon` *(favicon and PWA icon, once tokens exist)*
-5. **Build** → `taste-skill` (new UI from the brief) or `taste-redesign` (upgrading existing UI) — or `design-lab`/`prototype` first if the direction itself is still open — + `animation`/`emil-design-eng` for motion + the `vercel` plugin's `react-best-practices` *(React/Next.js)*
+4. **Design** → `find-references` → `extract-taste` → `refine-taste` *(when the taste still has to be seen before it is decided)* → `art-direction` *(new product with no identity yet)* → `design-md` + `brainstorming` → `app-icon` *(favicon and PWA icon, once tokens exist)*
+5. **Build** → `taste-skill` (new UI from the brief) or `taste-redesign` (upgrading existing UI) — or `design-lab`/`prototype` first if the direction itself is still open — + `animation`/`emil-design-eng` for motion + the `vercel` plugin's `react-best-practices` *(React/Next.js)*; after a design round, `learn-taste` proposes what to remember
 6. **Review** → the built-in `code-review` skill or `pr-review-toolkit` agents
 7. **Harden** → `error-handling-patterns`
 8. **Document** → `maintaining-documentation`
