@@ -9,7 +9,8 @@ description: >
   clear, this one when the direction itself is open and the scope is a whole page or flow. For reviewing a
   UI that's already real (not exploring new directions), use `taste-redesign`.
   Source: adapted from github.com/0xdesign/design-plugin's design-lab skill (interview +
-  5-variant structure), with feedback collection replaced by a plain rendered route you open
+  5-variant structure); canvas from github.com/ibelick/skills' create-canvas; divergence from
+  github.com/emilkowalski/skills' prototype. Feedback collection is a plain rendered route you open
   and judge yourself — no overlay component, no external tooling.
 ---
 
@@ -67,6 +68,19 @@ redundant interview questions.
 the source of truth — read them and skip straight to matching them across all 5 variants
 instead of running visual-style inference from scratch.
 
+**Taste check** — look for a taste page (`taste/TASTE.md`, or the path the user gives) and the
+canvases beside it. Format:
+[taste-page.md](../extract-taste/references/taste-page.md). Open the pieces its **Confirmed**
+rules link to, and build from those pieces, not from a memory of the sentence. Which source
+leads:
+
+| The project has | Style comes from |
+| --- | --- |
+| `DESIGN.md` | `DESIGN.md`. The taste page only fills what it leaves open; if they disagree, say so and ask |
+| A real UI, no `DESIGN.md` | the inference below, plus the taste page where the UI is silent |
+| Nothing built yet, or only a framework's starter styles | the taste page, plus `ART-DIRECTION.md` if it exists |
+| Nothing built and no taste page | stop and offer `find-references` → `extract-taste` first. Never fill the gap with a default look |
+
 **Visual style inference (no `DESIGN.md`) — never use generic/predefined styles.**
 
 - Tailwind: read `theme.colors`, `theme.spacing`, `theme.borderRadius`, `theme.fontFamily`,
@@ -93,7 +107,9 @@ or route. If the target is unclear, propose a name based on repo patterns and co
 **1.2 Pain points & inspiration** — top pain points with the current design, or what this
 design should avoid (multi-select: too cluttered/dense, unclear hierarchy, poor mobile
 experience, outdated look). Visual inspiration (Stripe, Linear, Notion, Apple, or named
-others). Functional inspiration (inline editing, progressive disclosure, optimistic updates,
+others). Ask with images, not names: show 4-6 pieces or references from the taste canvases, a
+`find-references` board or the user's own saved references, and let them point. A name like
+"Linear" means something different to each person. Functional inspiration (inline editing, progressive disclosure, optimistic updates,
 keyboard shortcuts).
 
 **1.3 Brand & style direction** — 3-5 brand adjectives (minimal, premium, playful,
@@ -186,12 +202,22 @@ distinct directions, all using the project's own visual language:
 - **Variant E — Expressive Direction**: push the brand direction from the interview furthest —
   different use of the project's own tokens, motion where it adds meaning.
 
+With a taste page, note under each variant which confirmed rules it uses. At most one variant may
+try a *To confirm* rule, labelled as such: picking it is evidence, not a confirmation.
+
 ### Lab page requirements
 
 - **Header**: Design Brief summary (target, scope, key requirements) and review instructions.
 - **Variant grid**: clear A-E labels, a one-line "why this exists" rationale per variant, the
-  actual rendered variant, key-difference notes. Desktop: 2-3 column grid. Mobile: horizontal
-  scroll or tabs.
+  actual rendered variant, key-difference notes. Never shrink a variant to fit a column: a
+  screen judged at half size is a different screen. Desktop: the freeform canvas below. Mobile:
+  tabs, one variant at a time.
+- **Canvas** (desktop): plain background, each variant at its real dimensions with its name
+  above it (`B · Split pane`; clicking the name copies it, so feedback can point at it) and a
+  separate move handle, so two variants can be put side by side. Pan from empty space, zoom with
+  Ctrl/Cmd-scroll or pinch, buttons and keys for zoom, fit all and reset. Previews stay live:
+  clicks, typing and inner scroll reach the variant, and moving or zooming never remounts it.
+  Keep the canvas code apart from the variants; add no dependency for it.
 - **Shared fixture data** across all variants — fair comparison.
 - Every element you want feedback on should be real, rendered UI — the reviewer
   identifies elements itself (nearest heading + tag, or a text snippet); no manual annotation
@@ -236,7 +262,7 @@ wire in — you open it, the user looks, and they tell you what they think in th
    in any browser. Load `ald-skills/skills/prototype/PICKER.md` and copy its markup, CSS and
    keyboard wiring verbatim; the picker is harness chrome, not a design decision.
 
-2. Tell the user it's open, and what to look at: all five side by side, at real size, with real
+2. Tell the user it's open, and what to look at: all five on the canvas, at real size, with real
    content. Their reaction to the rendered thing is the entire point of this phase.
 
 3. **Wait for them.** Do not proceed, do not summarize, do not guess a winner. This is a
@@ -317,6 +343,12 @@ structure, styling approach, existing primitives). If updating an existing file,
 patterns and resolve conflicting guidance with the latest decision — keep it concise and
 actionable.
 
+### 8.4 Propose what was learned
+
+Run `learn-taste` over this session: the winner, what was borrowed from the others, what was
+rejected and the user's reasons. It proposes rules and stops; only the ones the user approves
+are written.
+
 ---
 
 ## Error Handling
@@ -337,6 +369,10 @@ actionable.
 
 ## See Also
 
+- `find-references` → `extract-taste` → `refine-taste` — what comes before this skill when the
+  direction has nothing visual to start from.
+- `learn-taste` — what comes after: turns the choice and the corrections into rules, proposed
+  to the user and written only with their yes.
 - `prototype` — the lighter, no-interview variant picker for a single component.
 - `taste-redesign` — the right tool once a design is already real and you just want a
   review-and-improve pass, not an exploration.
