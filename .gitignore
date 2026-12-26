@@ -1,2 +1,6 @@
 .DS_Store
 .firecrawl/
+
+# Local Claude Code settings. Left untracked, they stop ald-system/scripts/sync-all.sh
+# from fast-forwarding this clone.
+.claude/settings.local.json
