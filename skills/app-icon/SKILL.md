@@ -199,12 +199,13 @@ and merged by Adrián.
 
 ## Last step: the Notion icon
 
-Every project has a page in Adrián's projects database in Notion. Once the icon is chosen, set
-it as that page's icon, so the database shows each project's real mark:
+Every project has a page in Adrián's projects database in Notion. Once the icon is chosen,
+offer to set it as that page's icon, so the database shows each project's real mark. **Ask before
+changing it**, naming the page and the icon it would replace, and wait for his yes: choosing the
+icon doesn't approve the Notion edit.
 
 - Use the `app` variant as a square PNG (512 px), not the favicon.
 - With the Notion connector: find the project's page, upload the PNG and set it as the page
   icon. If the connector can't set an uploaded image as the icon, hand Adrián the PNG path
   and ask him to set it (page icon → Upload).
-- Replacing an emoji or an older custom icon on that page is expected; say which one it
-  replaced in the session log.
+- Say in the session log which icon it replaced, or that he preferred to leave it.

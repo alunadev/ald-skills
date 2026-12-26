@@ -18,7 +18,7 @@ What it does:
    appleWebApp, and the proxy exception for protected apps
 7. Verifies: token test, build, every icon 200 without a session, and each PNG
    looked at
-8. Sets the icon as the project's page icon in Notion
+8. Offers to set the icon as the project's page icon in Notion, and asks first
 
 When to use:
 - A project with an identity but no icon, or still on the default favicon
