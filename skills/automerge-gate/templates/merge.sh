@@ -20,6 +20,20 @@ refuse() { echo "NOT MERGED: $1"; exit 1; }
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || refuse "repo root not found"
 GATE=".claude/automerge"
+
+# First of all, before reading anything from this copy: the gate has to be byte for byte the one
+# on the remote's default branch. Compared file by file, so index flags can't hide a change.
+git fetch -q origin HEAD || refuse "cannot fetch the default branch"
+MAIN=$(git rev-parse FETCH_HEAD) || refuse "cannot read the default branch"
+OWN=$(git ls-tree -r --name-only "$MAIN" -- "$GATE" .claude/agents/pr-gate-reviewer.md)
+for needed in merge.sh wait-for-green.sh config.sh excluded-paths.txt; do
+  grep -qxF "$GATE/$needed" <<<"$OWN" || refuse "$needed is not on the default branch yet"
+done
+while IFS= read -r file; do
+  git show "$MAIN:$file" | cmp -s - "$file" ||
+    refuse "$file is not the one on the default branch (update this branch from it)"
+done <<<"$OWN"
+
 # shellcheck source=/dev/null
 . "$GATE/config.sh" || refuse "cannot read $GATE/config.sh"
 for name in REPO BASE_BRANCH MERGE_METHOD PLAN_HEADING REVIEW_LOGIN LOG_PATTERN CI_WORKFLOW CI_JOB; do
@@ -27,14 +41,6 @@ for name in REPO BASE_BRANCH MERGE_METHOD PLAN_HEADING REVIEW_LOGIN LOG_PATTERN 
   [ -n "$value" ] && [[ "$value" != *"{{"* ]] || refuse "$name is not set in $GATE/config.sh"
 done
 case "${PLAN_DOCS:-}${REQUIRED_STATUSES:-}" in *"{{"*) refuse "placeholders left in $GATE/config.sh" ;; esac
-
-# The gate that runs must be the one on the main branch, not one edited in this copy.
-git fetch -q origin "$BASE_BRANCH" || refuse "cannot fetch $BASE_BRANCH"
-MAIN=$(git rev-parse FETCH_HEAD) || refuse "cannot read $BASE_BRANCH"
-OWN="$GATE .claude/agents/pr-gate-reviewer.md"
-# shellcheck disable=SC2086
-git diff --quiet "$MAIN" -- $OWN && [ -z "$(git status --porcelain -- $OWN)" ] ||
-  refuse "the gate in this copy is not the one on $BASE_BRANCH (update the branch from $BASE_BRANCH)"
 
 PULL=$(gh api "repos/$REPO/pulls/$PR") || refuse "cannot read PR $PR"
 field() { jq -r "$1" <<<"$PULL"; }
@@ -75,7 +81,7 @@ FILES=$(jq -r '.[] | [.status, .filename, (.previous_filename // "")] | @tsv' <<
 [ "$(wc -l <<<"$FILES" | tr -d ' ')" = "$(field .changed_files)" ] || refuse "the list of files is incomplete"
 
 PATTERNS=$(git show "$MAIN:$GATE/excluded-paths.txt" | tr -d '\r' | grep -vE '^[[:space:]]*(#|$)')
-[ -n "$PATTERNS" ] || refuse "$GATE/excluded-paths.txt is missing or empty on $BASE_BRANCH"
+[ -n "$PATTERNS" ] || refuse "$GATE/excluded-paths.txt is empty"
 [[ "$PATTERNS" != *"{{"* ]] || refuse "placeholders left in $GATE/excluded-paths.txt"
 PATTERNS="CLAUDE.md
 */CLAUDE.md
@@ -88,6 +94,8 @@ AGENTS.md
 */.env*
 $PATTERNS"
 logged=no
+# Case is ignored here: on a Mac, claude.md and CLAUDE.md are the same file.
+shopt -s nocasematch
 while IFS=$'\t' read -r status file previous; do
   while IFS= read -r pattern; do
     for path in "$file" "$previous"; do
@@ -96,14 +104,20 @@ while IFS=$'\t' read -r status file previous; do
   done <<<"$PATTERNS"
   [ "$status" != removed ] && matches "$file" "$LOG_PATTERN" && logged=yes
 done <<<"$FILES"
+shopt -u nocasematch
 [ "$logged" = yes ] || refuse "no session-log entry ($LOG_PATTERN)"
 
-# Review: the latest verdict decides, and it has to be about this commit. Only lines 3 and 4 of
-# the reviewer's format count, so a PASS quoted further down approves nothing.
+# Review: the latest verdict has to be a PASS for this commit, and a BLOCK stands: a later PASS on
+# the same commit does not lift it. Only lines 3 and 4 of the reviewer's format count, so a PASS
+# quoted further down approves nothing.
 COMMENTS=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100") || refuse "cannot read the comments"
-VERDICT=$(jq -rs --arg login "$REVIEW_LOGIN" \
-  '[.[][] | select(.user.login == $login and (.body | startswith("## Automerge gate review")))] | last | .body // empty' \
-  <<<"$COMMENTS" | tr -d '\r') || refuse "cannot read the comments"
+REVIEWS=$(jq -s --arg login "$REVIEW_LOGIN" \
+  '[.[][] | select(.user.login == $login) | .body | gsub("\r"; "") | select(startswith("## Automerge gate review"))]' \
+  <<<"$COMMENTS") || refuse "cannot read the comments"
+BLOCKS=$(jq --arg head "Reviewed head: $SHA" \
+  '[.[] | split("\n") | select(.[2] == "VERDICT: BLOCK" and .[3] == $head)] | length' <<<"$REVIEWS")
+[ "$BLOCKS" = 0 ] || refuse "the reviewer blocked this commit (fix it in a new one)"
+VERDICT=$(jq -r 'last // empty' <<<"$REVIEWS")
 [ -n "$VERDICT" ] || refuse "no review from pr-gate-reviewer"
 [ "$(sed -n 3p <<<"$VERDICT")" = "VERDICT: PASS" ] || refuse "the latest review is not a PASS"
 [ "$(sed -n 4p <<<"$VERDICT")" = "Reviewed head: $SHA" ] || refuse "the latest review is about another commit"

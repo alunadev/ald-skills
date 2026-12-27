@@ -8,7 +8,8 @@
 #
 # Green needs all of: the job $CI_JOB of the workflow file $CI_WORKFLOW, run by the pull_request
 # event, successful (a check with the same name from another app does not count); every status in
-# $REQUIRED_STATUSES present; and nothing else pending or failed. REST only, so it works in cloud
+# $REQUIRED_STATUSES present and successful, as a commit status and not as a check run that borrows the
+# name; and nothing else pending or failed. REST only, so it works in cloud
 # sessions.
 #
 # Exit codes: 0 green, 1 not green, 2 head moved (re-review, then wait again), 3 timeout, 64 usage.
@@ -40,7 +41,7 @@ look() {
         jq -r '.statuses[] | "\(.context)\t\(.state)"' <<<"$STATUSES") || return 1
   MISSING=""
   for name in ${REQUIRED_STATUSES:-}; do
-    cut -f1 <<<"$ALL" | grep -qxF "$name" || MISSING="$MISSING $name"
+    jq -e --arg n "$name" 'any(.statuses[]; .context == $n)' <<<"$STATUSES" >/dev/null || MISSING="$MISSING $name"
   done
   PENDING=$(cut -f2 <<<"$ALL" | grep -c '^pending$')
   return 0

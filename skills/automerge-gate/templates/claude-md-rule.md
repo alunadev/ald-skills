@@ -31,7 +31,8 @@ condition fails**, stop.
 3. **Green.** {{GREEN_LOCAL}} pass locally, and every check on the PR's **current commit** has
    finished green, including {{REQUIRED_CI}}.
 4. **Review.** The `pr-gate-reviewer` subagent, which did not write the code, has posted
-   `VERDICT: PASS` for that same commit. A new commit needs a new review and its own green checks.
+   `VERDICT: PASS` for that same commit. A `BLOCK` stands for its commit: fix it in a new one, which
+   needs a new review and its own green checks.
 5. **Log.** The session-log entry in `{{LOG_PATH}}` is part of this same PR.
 
 ### Procedure

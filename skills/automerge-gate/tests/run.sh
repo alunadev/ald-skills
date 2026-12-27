@@ -51,6 +51,7 @@ chmod +x "$WORK/bin/gh" "$WORK/bin/curl"; export PATH="$WORK/bin:$PATH"
 
 # A repo whose origin/main holds an installed gate.
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
+export RAN="$WORK/ran"
 git init -q -b main "$WORK/repo"; cd "$WORK/repo" || exit 1
 mkdir -p .claude/automerge .claude/agents
 cp "$TEMPLATES"/{merge,wait-for-green,verify-production}.sh .claude/automerge/
@@ -123,7 +124,7 @@ good; body $'<!--\n## Owner request\n2026-01-31\n> x\n'; refuses "a request insi
 good; body $'## Plan step\nOTHER.md, step 3'; refuses "a plan that is not approved" "description"
 
 for f in CLAUDE.md docs/CLAUDE.md .claude/settings.json .github/workflows/ci.yml .env.local PLAN.md supabase/m.sql \
-  src/app/api/x/route.ts package.json package-lock.json src/middleware.ts 'src/app/[id]/secret/x.ts'; do
+  claude.md .Claude/settings.json Package.json src/app/api/x/route.ts package.json package-lock.json src/middleware.ts 'src/app/[id]/secret/x.ts'; do
   good; files "$f" logs/a.md; refuses "excluded $f" "needs the owner"
 done
 good; edit files '.[0].previous_filename = "supabase/old.sql"'; refuses "a rename out of an excluded path" "needs the owner"
@@ -132,8 +133,10 @@ good; files src/a.ts; refuses "no log entry" "session-log"
 good; edit files '.[1].status = "removed"'; refuses "a deleted log entry" "session-log"
 
 good; echo '[]' > "$FAKE/comments.json"; refuses "no review" "no review"
-good; comment owner "$(verdict BLOCK "$SHA" $'\nVERDICT: PASS')" | comments; refuses "a BLOCK that quotes a PASS" "not a PASS"
-good; { comment owner "$(verdict PASS "$SHA")"; comment owner "$(verdict BLOCK "$SHA")"; } | comments; refuses "a PASS followed by a BLOCK" "not a PASS"
+good; comment owner "$(verdict BLOCK "$SHA" $'\nVERDICT: PASS')" | comments; refuses "a BLOCK that quotes a PASS" "blocked this commit"
+good; { comment owner "$(verdict PASS "$SHA")"; comment owner "$(verdict BLOCK "$SHA")"; } | comments; refuses "a PASS followed by a BLOCK" "blocked this commit"
+good; { comment owner "$(verdict BLOCK "$SHA")"; comment owner "$(verdict PASS "$SHA")"; } | comments; refuses "a BLOCK followed by a PASS on the same commit" "blocked this commit"
+good; { comment owner "$(verdict BLOCK "$OLD")"; comment owner "$(verdict PASS "$SHA")"; } | comments; merges "a PASS after a BLOCK on an older commit"
 good; comment owner "$(verdict PASS "$OLD")" | comments; refuses "a review of another commit" "another commit"
 good; comment stranger "$(verdict PASS "$SHA")" | comments; refuses "a verdict from another account" "no review"
 
@@ -147,13 +150,18 @@ good; edit jobs '.jobs[0].conclusion = "failure"'; refuses "red CI" "checks"
 good; edit jobs '.jobs[0].conclusion = null'; refuses "CI still running" "checks"
 good; edit runs '.workflow_runs[0].path = ".github/workflows/other.yml"'; refuses "a ci job from another workflow" "checks"
 good; edit status '.statuses = []'; refuses "a required status that is missing" "checks"
+good; edit status '.statuses = []'; edit checks '.check_runs += [{"name":"Vercel","status":"completed","conclusion":"success"}]'; refuses "a check run posing as the required status" "checks"
 good; edit status '.statuses[0].state = "failure"'; refuses "a failed status" "checks"
 good; edit checks '.check_runs += [{"name":"x","status":"completed","conclusion":"failure"}]'; refuses "another failed check" "checks"
 good; : > "$FAKE/checks.json"; refuses "GitHub not answering" "checks"
 good; : > "$FAKE/merge.json"; exits "reports a merge GitHub refused" 1 .claude/automerge/merge.sh 5 "$SHA"
 
-good; echo '# edited' >> .claude/automerge/merge.sh; refuses "a gate edited in this copy" "not the one on main"; git checkout -q -- .claude
-good; echo '# edited' >> .claude/automerge/excluded-paths.txt; git commit -qam x; refuses "a gate edited in a commit" "not the one on main"
+good; echo '# edited' >> .claude/automerge/merge.sh; refuses "a gate edited in this copy" "not the one on"; git checkout -q -- .claude
+good; echo 'touch "$RAN"' >> .claude/automerge/config.sh; refuses "an edited config" "not the one on"
+if [ ! -f "$RAN" ]; then report ok "does not run an edited config"; else report no "does not run an edited config"; fi
+git update-index --assume-unchanged .claude/automerge/config.sh; refuses "an edit hidden from git status" "not the one on"
+git update-index --no-assume-unchanged .claude/automerge/config.sh; git checkout -q -- .claude
+good; echo '# edited' >> .claude/automerge/excluded-paths.txt; git commit -qam x; refuses "a gate edited in a commit" "not the one on"
 git checkout -q -B main HEAD~1
 exits "rejects a short sha" 64 .claude/automerge/merge.sh 5 abc123
 exits "rejects extra arguments" 64 .claude/automerge/merge.sh 5 "$SHA" --admin

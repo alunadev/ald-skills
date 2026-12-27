@@ -9,7 +9,9 @@ installed version to the current one.
   only the steps of a plan. The rule now tells agents to run the gate whenever a PR could
   qualify, and to say in one line which condition fails when it doesn't.
 - **`merge.sh` is the only way to merge.** It re-checks approval, excluded paths, log entry,
-  review, checks and commit, then merges. The permission is for that script:
+  review, checks and commit, then merges. It first confirms that the gate in the working copy is
+  the one on the default branch, before reading its config. A `BLOCK` stands for its commit. The
+  permission is for that script:
   `Bash(.claude/automerge/merge.sh *)` **replaces** `Bash(gh pr merge *)`; the owner edits
   `.claude/settings.json`.
 - **Works in cloud sessions.** Scripts and reviewer use only the REST API.

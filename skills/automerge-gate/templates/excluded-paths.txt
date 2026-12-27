@@ -1,8 +1,8 @@
 # automerge-gate v3: installed from ald-skills (skills/automerge-gate).
 #
 # Paths an agent never merges without the owner. One pattern per line. `*` also matches
-# subfolders; every other character is literal, so Next.js folders like [id] work as written.
-# `merge.sh` reads this list from the main branch: a PR cannot shorten it for itself.
+# subfolders and case is ignored; every other character is literal, so Next.js folders like [id] work as written.
+# `merge.sh` only accepts the list on the main branch: a PR cannot shorten it for itself.
 # CLAUDE.md, AGENTS.md, .claude/, .github/ and .env* are always excluded, listed here or not.
 #
 # Trim to what exists in this repo and add what is specific to it.
