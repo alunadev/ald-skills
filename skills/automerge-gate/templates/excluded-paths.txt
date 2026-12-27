@@ -1,0 +1,45 @@
+# automerge-gate v3: installed from ald-skills (skills/automerge-gate).
+#
+# Paths an agent never merges without the owner. One pattern per line. `*` also matches
+# subfolders; every other character is literal, so Next.js folders like [id] work as written.
+# `merge.sh` reads this list from the main branch: a PR cannot shorten it for itself.
+# CLAUDE.md, AGENTS.md, .claude/, .github/ and .env* are always excluded, listed here or not.
+#
+# Trim to what exists in this repo and add what is specific to it.
+
+# The approved plan: an agent does not approve its own steps
+{{PLAN_DOCS_ONE_PER_LINE}}
+
+# Database
+supabase/*
+prisma/*
+migrations/*
+
+# Sign-in, sessions and permissions
+*/auth/*
+*middleware.*
+*/proxy.ts
+
+# Server code reachable from outside
+*/api/*
+*/route.ts
+
+# Dependencies
+package.json
+*/package.json
+*package-lock.json
+*pnpm-lock.yaml
+*yarn.lock
+*npm-shrinkwrap.json
+*.npmrc
+
+# Deploy, and configuration that can switch the checks off
+vercel.json
+netlify.toml
+*Dockerfile
+next.config.*
+tsconfig*.json
+eslint.config.*
+vitest.config.*
+.gitignore
+.mcp.json
