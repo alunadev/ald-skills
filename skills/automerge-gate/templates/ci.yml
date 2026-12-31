@@ -1,4 +1,4 @@
-# automerge-gate v2: installed from ald-skills (skills/automerge-gate). Fix the skill, not only this copy.
+# automerge-gate v3: installed from ald-skills (skills/automerge-gate). Fix the skill, not only this copy.
 #
 # Minimal CI for the automerge gate. Install only when the repo has no CI yet.
 # Keep: the workflow name (the gate trusts checks from it by name, REQUIRED_WORKFLOW),

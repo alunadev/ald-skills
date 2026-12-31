@@ -336,8 +336,8 @@ This repository serves as the central hub for reusable agentic skills. These ski
 ### 52. Automerge Gate
 
 - **Path**: `skills/automerge-gate/`
-- **Purpose**: Installs or updates a "merge without the owner" gate in a project: a `CLAUDE.md` rule (one approved plan step, no excluded paths, green on the current head from a trusted CI workflow, independent review with no blockers, log entry in the same PR, merge tied to the reviewed commit), a repo-scoped `Bash(gh pr merge *)` permission the owner writes, a read-only `pr-gate-reviewer` subagent on Sonnet, scripts that wait for green checks and verify the production deploy, and a minimal SHA-pinned CI workflow when the repo has none. Every installed file carries a version marker; `/automerge-gate update` brings older installs forward. Hands over as a PR the owner merges by hand. Slash command: `/automerge-gate`. User-invoked only.
-- **Triggers**: letting agents merge routine plan steps on their own, "merge without me", automerge rules for a project, adding a reviewer subagent before merge.
+- **Purpose**: Installs or updates a "merge without the owner" gate in a project: a `CLAUDE.md` rule (something the owner asked for in the chat or an approved plan step, no excluded paths, green on the current head from a trusted CI workflow, independent review with no blockers, log entry in the same PR), a `merge.sh` that re-checks all of it and is the only merge command allowed, through a repo-scoped permission the owner writes, a read-only `pr-gate-reviewer` subagent on Sonnet, scripts that wait for green checks and verify the production deploy, and a minimal SHA-pinned CI workflow when the repo has none. Works in cloud sessions (REST only). Every installed file carries a version marker; `/automerge-gate update` brings older installs forward. Hands over as a PR the owner merges by hand. Slash command: `/automerge-gate`. User-invoked only.
+- **Triggers**: letting agents merge approved work on their own, "merge without me", automerge rules for a project, adding a reviewer subagent before merge.
 
 ### 53. App Icon
 
@@ -391,7 +391,7 @@ STRATEGIZE → SPECIFY → DESIGN → BUILD → REVIEW → HARDEN → DOCUMENT �
 6. **Review** → the built-in `code-review` skill or `pr-review-toolkit` agents
 7. **Harden** → `error-handling-patterns`
 8. **Document** → `maintaining-documentation`
-9. **Release** → `changelog-generator` + `deploying-to-github` *(+ `automerge-gate` once, to let agents merge approved plan steps)*
+9. **Release** → `changelog-generator` + `deploying-to-github` *(+ `automerge-gate` once, to let agents merge approved work)*
 10. **Measure** → `product-analytics` *(post-launch impact analysis)*
 
 ### Workflows
